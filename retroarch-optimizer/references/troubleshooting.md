@@ -25,6 +25,29 @@ Symptom to cause to fix. Check the audit output and the runtime log
 - **Related:** `video_layout_enable` controls bezel layouts, not touch
   overlays. Check it too if a bezel art appears.
 
+## Controller works in Windows but not in RetroArch
+
+- **Symptom:** the pad works in Windows or a gamepad tester, but RetroArch logs
+  no autoconfig for it and ignores its buttons.
+- **Cause:** DirectInput/Bluetooth HID pads (for example an 8BitDo M30 BT) are
+  invisible to `input_joypad_driver = "xinput"`.
+- **Fix:** set `input_joypad_driver = "dinput"` and `input_driver = "dinput"`,
+  keep `input_autodetect_enable = "true"`, relaunch with `--verbose`, and expect
+  `[Input] Found joypad driver: "dinput"` plus an `[Autoconf]` line naming the
+  pad. Details in `references/input-controllers.md`.
+
+## Arcade buttons wrong or device type ignored (FB Neo / Neo Geo)
+
+- **Symptom:** FBNeo exposes the wrong button count or `input_libretro_device_p1`
+  in `retroarch.cfg` or a core override has no effect.
+- **Cause:** per-port device types (`5` Classic, `261` 6-Panel, `517` Modern)
+  are loaded only from remap files.
+- **Fix:** create `config\remaps\<Core Display Name>\<Core Display Name>.rmp`
+  (for FBNeo, `FinalBurn Neo`) with `input_libretro_device_p* = "5"`. Confirm
+  `[Remap] Core-specific remap found` in the log and no `Unknown device type`.
+  Classic maps Neo Geo fire 1-4 to RetroPad B/A/Y/X. See
+  `references/input-controllers.md`.
+
 ## RetroArch renders at a lower resolution than the window
 
 - **Symptom:** everything (not only text) looks upscaled; log shows
@@ -79,9 +102,12 @@ Symptom to cause to fix. Check the audit output and the runtime log
 ## Saves or settings changed by a test
 
 - Restore from the backup made in workflow step 2:
-  `saves\`, `states\`, `config\`, `retroarch.cfg`.
-- Prevent recurrence: always run smoke tests with a temporary cfg whose
-  `savefile_directory` points to a temp folder.
+  `saves\`, `states\`, `config\`, `playlists\`, `retroarch.cfg`.
+- Prevent recurrence: run smoke tests with a temporary cfg that redirects
+  `savefile_directory`, `savestate_directory`, and `playlist_directory` to temp
+  folders. Snapshot real `saves\`, `states\`, `playlists\`, and `config\remaps\`
+  before and after; runtime logs, history, and remap rewrites can still occur
+  even when saves are redirected.
 
 ## Config edits disappear after closing RetroArch
 

@@ -61,17 +61,36 @@ Notes:
 
 ## 3. Isolated in-game smoke test (never touch real saves)
 
-Use a temporary copy of the config whose `savefile_directory` points at a
-temp folder, load a core explicitly, and use a copy of the ROM with a unique
-basename so any derived save file cannot collide with the real one.
+Snapshot the real state before testing, then use a temporary config that
+redirects `savefile_directory`, `savestate_directory`, and `playlist_directory`
+to temp folders. Load a core explicitly and use a copy of the ROM with a unique
+basename so any derived file cannot collide with the real one.
 
 ```powershell
 $tmp = Join-Path $env:TEMP "ra_smoke"
-New-Item -ItemType Directory -Path (Join-Path $tmp "saves") -Force | Out-Null
+foreach ($d in 'saves','states','playlists') {
+  New-Item -ItemType Directory -Path (Join-Path $tmp $d) -Force | Out-Null
+}
+$snap = {
+  param($root)
+  Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue |
+    Sort-Object FullName |
+    ForEach-Object { '{0}|{1}|{2}' -f $_.FullName.Substring($root.Length), $_.Length, $_.LastWriteTimeUtc.Ticks }
+}
+$before = @{
+  saves = & $snap (Join-Path $ra "saves")
+  states = & $snap (Join-Path $ra "states")
+  playlists = & $snap (Join-Path $ra "playlists")
+  remaps = & $snap (Join-Path $ra "config\remaps")
+}
 $testCfg = Join-Path $ra "_smoke.cfg"
 $saveDir = (Join-Path $tmp "saves").Replace('\', '/')
+$stateDir = (Join-Path $tmp "states").Replace('\', '/')
+$playlistDir = (Join-Path $tmp "playlists").Replace('\', '/')
 (Get-Content -LiteralPath (Join-Path $ra "retroarch.cfg") -Encoding UTF8) `
-  -replace '^savefile_directory = ".*"$', "savefile_directory = `"$saveDir`"" |
+  -replace '^savefile_directory = ".*"$', "savefile_directory = `"$saveDir`"" `
+  -replace '^savestate_directory = ".*"$', "savestate_directory = `"$stateDir`"" `
+  -replace '^playlist_directory = ".*"$', "playlist_directory = `"$playlistDir`"" |
   Set-Content -LiteralPath $testCfg -Encoding UTF8
 Copy-Item -LiteralPath "<path-to-test-rom>" -Destination (Join-Path $tmp "_smoke_rom.smc") -Force
 $p = Start-Process -FilePath (Join-Path $ra "retroarch.exe") `
@@ -82,6 +101,15 @@ Start-Sleep -Seconds 12
 taskkill /PID $p.Id
 Start-Sleep -Seconds 5
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+$after = @{
+  saves = & $snap (Join-Path $ra "saves")
+  states = & $snap (Join-Path $ra "states")
+  playlists = & $snap (Join-Path $ra "playlists")
+  remaps = & $snap (Join-Path $ra "config\remaps")
+}
+foreach ($k in $before.Keys) {
+  if (Compare-Object -ReferenceObject @($before[$k]) -DifferenceObject @($after[$k])) { "CHANGED: $k" }
+}
 ```
 
 Expected evidence:
@@ -89,9 +117,14 @@ Expected evidence:
 - Process stays alive for the full wait and does not exit on its own.
 - A new save appears under the temp `saves` folder (for example
   `_smoke_rom.srm`), proving the core ran.
-- `playlists\logs\<Core>\<rom>.lrtl` (runtime log, when enabled) or the
-  history entry shows the session.
-- Real `saves\` files keep their original timestamps.
+- The temp `playlists\logs\<Core>\<rom>.lrtl` (runtime log, when enabled) or
+  temp history entry shows the session.
+- The post-check prints no `CHANGED:` lines: real `saves\`, `states\`,
+  `playlists\`, and `config\remaps\` keep their original file list, sizes, and
+  timestamps.
+- For controller or remap changes, the log shows `[Input] Found joypad driver`,
+  `[Autoconf]`, and `[Remap] Core-specific remap found`, with no
+  `Unknown device type`.
 
 Cleanup after the smoke test:
 
@@ -101,8 +134,9 @@ Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath (Join-Path $ra "saves\_smoke_rom.srm") -Force -ErrorAction SilentlyContinue
 ```
 
-If a real save was modified anyway, restore that file from the backup taken
-in workflow step 2 and re-check its timestamp.
+If `CHANGED:` appears, restore the affected trees from the backup taken in
+workflow step 2 and re-check before retrying. Real `playlists\` and remap files
+can be rewritten on graceful exit even when save paths are redirected.
 
 ## 4. Restore logging and confirm final state
 
