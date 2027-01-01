@@ -94,7 +94,8 @@ try {
         'run_ahead_secondary_instance', 'fastforward_ratio', 'savestate_file_compression',
         'network_on_demand_thumbnails', 'input_overlay', 'input_overlay_enable',
         'input_overlay_enable_autopreferred', 'input_joypad_driver', 'video_layout_enable',
-        'log_to_file', 'menu_driver', 'core_updater_buildbot_cores_url'
+        'game_specific_options', 'log_to_file', 'menu_driver',
+        'core_updater_buildbot_cores_url'
     )
     $keys = [ordered]@{}
     foreach ($k in $keySubset) {
@@ -154,7 +155,8 @@ try {
                 $list = @($doc.items)
                 $items = $list.Count
                 foreach ($it in $list) {
-                    if ($it.path -and $it.path -ne 'detect' -and -not (Test-Path -LiteralPath $it.path)) { $missingContent++ }
+                    $contentPath = ([string]$it.path -split '#', 2)[0]
+                    if ($contentPath -and $contentPath -ne 'detect' -and -not (Test-Path -LiteralPath $contentPath)) { $missingContent++ }
                     if ($it.core_path -and $it.core_path -ne 'DETECT' -and -not (Test-Path -LiteralPath $it.core_path)) { $missingCore++ }
                 }
             } catch { }
@@ -191,9 +193,16 @@ try {
         $findings += "audio_resampler=nearest: can alias on 32/44.1 kHz cores; sinc is safer."
     }
     $deadContent = 0
-    foreach ($pl in $playlists) { $deadContent += [int]$pl['missingContent'] }
+    $deadCores = 0
+    foreach ($pl in $playlists) {
+        $deadContent += [int]$pl['missingContent']
+        $deadCores += [int]$pl['missingCore']
+    }
     if ($deadContent -gt 0) {
         $findings += "Playlists/history reference $deadContent missing content path(s); usually storage offline or moved (not a performance issue)."
+    }
+    if ($deadCores -gt 0) {
+        $findings += "Playlists reference $deadCores missing core path(s); repoint entries to a working core or remove them with user consent."
     }
 
     $report = [ordered]@{
