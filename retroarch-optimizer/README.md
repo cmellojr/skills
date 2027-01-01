@@ -2,7 +2,8 @@
 
 A skill for diagnosing and optimizing RetroArch on Windows with a backup-first,
 evidence-based workflow. Covers video/audio drivers, frame pacing, run-ahead,
-display sharpness, core options, input overlays, and validation.
+display sharpness, core options, controller input and remaps, input overlays,
+and validation.
 
 ## Install
 
@@ -24,9 +25,10 @@ Or copy this folder into your agent's skills directory.
   - `latency`: 1-frame single-instance run-ahead globally; best on fast CPUs.
 - **Targeted fixes**: FinalBurn Neo recompiler enabled, `video_fullscreen_x/y`
   reset to native to fix blurry menus under D3D11, touch overlays disabled on
-  desktop.
+  desktop, DirectInput controller detection, and FBNeo per-port device remaps.
 - **Validation loop**: log lines, desktop screenshot, and an isolated smoke
-  test that never touches real saves.
+  test that redirects saves/states/playlists and verifies real data is
+  unchanged.
 
 ## Scripts
 
@@ -52,6 +54,8 @@ on graceful exit.
 - `references/index.md` - when to open each reference.
 - `references/config-tuning.md` - tuning matrix, profiles, per-core overrides,
   core options.
+- `references/input-controllers.md` - joypad drivers, autoconfig, per-port
+  device types, remap files, Neo Geo layouts.
 - `references/troubleshooting.md` - symptom to cause to fix playbook.
 - `references/validation.md` - evidence collection and smoke-test procedure.
 

@@ -5,6 +5,7 @@ Load a file only when its condition applies.
 | File | Read when |
 |---|---|
 | `references/config-tuning.md` | Choosing profile values, editing `retroarch.cfg` keys, adding per-core run-ahead overrides, or reviewing core options before touching them. |
+| `references/input-controllers.md` | A controller is not detected or buttons are swapped; a core needs a per-port device type, a Neo Geo/arcade button layout, or a remap file instead of a cfg override. |
 | `references/troubleshooting.md` | A concrete symptom must be diagnosed: blurry menu, touch overlay on desktop, stutter, audio crackle, frame drops, failing cores, dead playlist paths, or settings that revert. |
 | `references/validation.md` | Running the verification loop: audit JSON, menu log lines, desktop screenshot, isolated smoke test, cleanup, and the final report template. |
 

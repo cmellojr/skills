@@ -2,12 +2,13 @@
 name: retroarch-optimizer
 description: >
   Diagnoses and optimizes RetroArch on Windows: video/audio drivers, frame
-  pacing, run-ahead, display sharpness, core options, and input overlays.
-  Uses a backup-first workflow with stable updates, per-profile config tuning,
-  targeted core fixes, and validation by logs, screenshots, and isolated
-  smoke tests. Activate when tuning RetroArch performance or image quality,
-  fixing blurry menus, lag, stutter, touch overlays on desktop, or stale
-  cores; também ao otimizar RetroArch e emulação lenta.
+  pacing, run-ahead, display sharpness, core options, controller input/remaps,
+  and overlays. Uses a backup-first workflow with stable updates, per-profile
+  config tuning, targeted core fixes, and validation by logs, screenshots, and
+  isolated smoke tests. Activate when tuning RetroArch performance or image
+  quality, fixing blurry menus, lag, stutter, controller detection, wrong
+  buttons, touch overlays on desktop, or stale cores; também ao otimizar
+  RetroArch e emulação lenta.
 license: Apache-2.0
 metadata:
   category: media
@@ -54,8 +55,11 @@ Read only the file needed for the task:
 - `references/index.md` - map of references and when to open each one.
 - `references/config-tuning.md` - key-by-key tuning matrix, profiles, per-core
   run-ahead overrides, and core option guidance.
+- `references/input-controllers.md` - joypad driver/autoconfig, per-port core
+  device types, remap files, and Neo Geo/arcade button layouts.
 - `references/troubleshooting.md` - symptom to cause to fix playbook (blurry
-  menu, touch overlay, stutter, audio crackle, frame drops, dead paths).
+  menu, touch overlay, controller detection, wrong buttons, stutter, audio
+  crackle, frame drops, dead paths).
 - `references/validation.md` - log, screenshot, and isolated smoke-test
   procedures with expected output.
 
@@ -91,16 +95,20 @@ Read only the file needed for the task:
   D3D11 means `video_fullscreen_x`/`video_fullscreen_y` are set to a small
   resolution; set both to `0` (native desktop). Touch/gamepad overlay showing
   on a desktop means `input_overlay_enable` or
-  `input_overlay_enable_autopreferred` is `true`; set both to `false`.
-  Do not downgrade `audio_resampler` to `nearest` without user consent
-  (audible aliasing on 32/44.1 kHz cores).
+  `input_overlay_enable_autopreferred` is `true`; set both to `false`. If a
+  Bluetooth/DirectInput controller is not detected under XInput, switch
+  `input_joypad_driver` (and `input_driver`) to `dinput`. Per-port device types
+  and Neo Geo layouts belong in remap files, not core overrides
+  (`references/input-controllers.md`). Do not downgrade `audio_resampler` to
+  `nearest` without user consent (audible aliasing on 32/44.1 kHz cores).
 - [ ] 7. **Validate with evidence.** Follow `references/validation.md`:
   enable `log_to_file` + `--verbose`, confirm the video driver, GPU, audio
   latency, and `Frames dropped: 0`; capture a desktop screenshot for visual
   checks; run one game per touched core using a temporary cfg that redirects
-  `savefile_directory` to a temp folder. Close RetroArch gracefully
-  (`taskkill /PID <id>` without `/F`) so config is written, then restore
-  `log_to_file = "false"` and delete test artifacts.
+  `savefile_directory`, `savestate_directory`, and `playlist_directory` to temp
+  folders, then compare real `saves\`, `states\`, and `playlists\` snapshots.
+  Close RetroArch gracefully (`taskkill /PID <id>` without `/F`) so config is
+  written, then restore `log_to_file = "false"` and delete test artifacts.
 - [ ] 8. **Report.** Summarize: version, keys changed (old -> new), core fixes,
   validation evidence (log lines, frames dropped), rollback path. Leave
   untouched everything outside the RetroArch scope the user approved.
@@ -108,8 +116,15 @@ Read only the file needed for the task:
 ## Gotchas
 
 - Forced kill skips config save; a graceful close (WM_CLOSE) writes the cfg.
-  RetroArch also rewrites the cfg on exit with new defaults, so re-verify
-  edited keys after the first run.
+  RetroArch also rewrites the cfg and remap files on exit (appending
+  `input_turbo_*` defaults to `.rmp`), so re-verify edited keys after the first
+  run.
+- `input_libretro_device_p*` is honored only in remap files
+  (`config\remaps\<Core>\<Core>.rmp`), never in `retroarch.cfg` or
+  `config\<Core>\<Core>.cfg`; see `references/input-controllers.md`.
+- A smoke test with redirected save paths can still append to real `playlists\`
+  (history and `logs\<Core>\<rom>.lrtl`) and rewrite `config\remaps\`; redirect
+  `playlist_directory` and snapshot those trees too.
 - `video_fullscreen_x`/`y` small values (e.g. 640x400) render the menu at that
   size and upscale it, blurring text under D3D11. `0` means desktop native.
 - `input_overlay_enable_autopreferred = "true"` auto-loads touch overlays on
