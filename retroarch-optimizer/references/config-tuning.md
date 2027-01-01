@@ -62,6 +62,11 @@ run_ahead_secondary_instance = "false"
 Core options overrides live beside them as `<Core Name>.opt` (managed from the
 Quick Menu, not rewritten by hand unless editing a single known option).
 
+Per-game core options live beside the core option file as
+`config\<Core Name>\<content-basename>.opt`; they apply only when
+`game_specific_options = "true"` in `retroarch.cfg`. Copy the core `.opt` and
+edit one known key instead of duplicating everything from memory.
+
 ## Core options
 
 | Core | Option | Value | Note |
@@ -78,7 +83,19 @@ Quick Menu, not rewritten by hand unless editing a single known option).
 | Mesen | defaults | - | Keep `mesen_overclock = None` and sprite limits on. |
 | Genesis Plus GX | defaults | - | `genesis_plus_gx_overclock = 100`; sprite limit off only for hacks. |
 | FCEUmm | defaults | - | `fceumm_overclocking = disabled`. |
-| MAME 2003 / 2010 | defaults | - | Keep frameskip disabled and 48 kHz sample rate. |
+| MAME 2003 | defaults | - | Keep frameskip disabled and 48 kHz sample rate. |
+| MAME 2010 | avoid if it crashes | - | Current buildbot builds can crash on every launch (`0xC0000005`); smoke-test once, use MAME 2003 as fallback, and quarantine the dead core. |
+| SameBoy | `sameboy_model` | `Game Boy Color` only if `dmg_boot.bin` is missing | Falls back to `cgb_boot.bin`; with a user-supplied DMG boot ROM, keep the default model. |
+| blueMSX | `bluemsx_msxtype` | `Auto` | Disk/`.m3u` boots as MSX2+ and takes ~30-45 s (accurate FDC timing). Needs `Databases\` and `Machines\` plus a disk-capable BIOS in `system\`. For TurboR-only content, use a per-game `.opt` with `MSXturboR`. |
+
+Notes:
+
+- MAME 2010 is not dependable across updates or rebuilds; verify with one known
+  good ROM, and do not retry the same failing binary.
+- If Mupen64Plus-Next renders black under D3D11, test a per-core override
+  `video_driver = "gl"` in `config\Mupen64Plus-Next\Mupen64Plus-Next.cfg`
+  before changing the global video driver.
+- Never download proprietary BIOS or boot ROMs; use files the user supplies.
 
 ## Core and asset updates
 
@@ -86,6 +103,9 @@ Quick Menu, not rewritten by hand unless editing a single known option).
 - Core builds (nightly only): `https://buildbot.libretro.com/nightly/windows/x86_64/latest/<core>_libretro.dll.zip`.
 - The stable tree has no `cores/` folder; `/stable/<ver>/windows/x86_64/cores/`
   returns 404. Keep `core_updater_buildbot_cores_url` pointing at nightly.
+- A core that crashes globally (for example MAME 2010 with `0xC0000005`) is a
+  core/build problem, not a tuning problem; keep a working fallback and move
+  the broken core plus its config to `backup_<date>\quarantine_legacy`.
 - Preserve when overlaying a new stable package: `retroarch.cfg`, `config\`,
   `saves\`, `states\`, `playlists\`, `cores\`, `thumbnails\`, `downloads\`.
 - Copy new content trees (`assets`, `autoconfig`, `database`, `filters`,

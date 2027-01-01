@@ -92,10 +92,48 @@ Symptom to cause to fix. Check the audit output and the runtime log
   Online Updater, then smoke-test one core per family.
 - Stable buildbot has no cores endpoint (404).
 
+## Game stays blank, white, or blue after launch (BIOS / slow boot)
+
+- **Symptom:** process stays alive but the picture is blank, white, or blue, or
+  takes 15-45 s to appear.
+- **Cause:** missing boot ROM, wrong machine/mode, or slow boot (accurate FDC
+  timing). Check the verbose log before changing performance keys.
+- **Fix:** `Could not open boot ROM` means BIOS is missing; put the user's own
+  BIOS in `system\` or use a supported fallback, never download proprietary
+  BIOS. SameBoy DMG needs `dmg_boot.bin`; if missing,
+  `sameboy_model = "Game Boy Color"` uses `cgb_boot.bin` as a workaround (test
+  affected games/saves). blueMSX needs `Databases\` and `Machines\` from a full
+  blueMSX install plus a disk-capable BIOS; C-BIOS has no disk ROM. `.dsk`/`.m3u`
+  boot as MSX2+ with `bluemsx_msxtype = "Auto"` and can take ~30-45 s.
+- **Per-game fix:** for TurboR-only MSX content, copy
+  `config\blueMSX\blueMSX.opt` to `config\blueMSX\<content-basename>.opt`, set
+  `bluemsx_msxtype = "MSXturboR"`, and keep `game_specific_options = "true"`.
+  Do not change the global machine type.
+- **Related:** 32X can stay black ~15 s before boot; FDS requires
+  `disksys.rom`. If Mupen64Plus-Next renders black under D3D11, try a per-core
+  `config\Mupen64Plus-Next\Mupen64Plus-Next.cfg` with `video_driver = "gl"`
+  before changing the global driver.
+
+## Core crashes on every launch (for example MAME 2010)
+
+- **Symptom:** any content using that core exits immediately, often with
+  `0xC0000005` in Event Viewer, while other cores work.
+- **Cause:** broken core build or incompatible core/content set; re-downloading
+  the same build usually reproduces the crash.
+- **Fix:** check the core's SHA256/size and smoke-test a known-good ROM. If all
+  content crashes, treat the core as unusable: repoint compatible playlists to
+  a fallback (MAME 2010 -> MAME 2003; CPS/Neo Geo -> FBNeo), move the core and
+  its config to `backup_<date>\quarantine_legacy`, and keep a working fallback
+  installed.
+
 ## Playlists or history show missing entries
 
 - History/playlists store absolute paths to ROMs. Entries vanish when the
   external drive, cloud mount, or folder is unavailable.
+- Entries may be `archive.zip#member.bin`. Check the part before `#` for
+  existence; a raw `Test-Path` reports valid entries as missing. The audit
+  script splits `#` automatically. Check `core_path` too so entries pointing
+  at removed or quarantined cores are visible.
 - Do not delete entries during performance work. Rescan the playlist or
   reconnect the storage; clean dead entries only if the user asks.
 
@@ -105,9 +143,9 @@ Symptom to cause to fix. Check the audit output and the runtime log
   `saves\`, `states\`, `config\`, `playlists\`, `retroarch.cfg`.
 - Prevent recurrence: run smoke tests with a temporary cfg that redirects
   `savefile_directory`, `savestate_directory`, and `playlist_directory` to temp
-  folders. Snapshot real `saves\`, `states\`, `playlists\`, and `config\remaps\`
-  before and after; runtime logs, history, and remap rewrites can still occur
-  even when saves are redirected.
+  folders. Snapshot real `saves\`, `states\`, `playlists\`, and `config\`
+  before and after; runtime logs, history, remap rewrites, and core option
+  `.opt` writes can still occur even when saves are redirected.
 
 ## Config edits disappear after closing RetroArch
 

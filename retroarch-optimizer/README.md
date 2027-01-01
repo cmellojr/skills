@@ -2,8 +2,8 @@
 
 A skill for diagnosing and optimizing RetroArch on Windows with a backup-first,
 evidence-based workflow. Covers video/audio drivers, frame pacing, run-ahead,
-display sharpness, core options, controller input and remaps, input overlays,
-and validation.
+display sharpness, core options, BIOS/core compatibility, controller input and
+remaps, input overlays, and validation.
 
 ## Install
 
@@ -16,7 +16,8 @@ Or copy this folder into your agent's skills directory.
 ## What it does
 
 - **Read-only audit** of version, hardware, key config values, cores,
-  per-core overrides, core options, overlays, and playlist health.
+  per-core overrides, core options, overlays, and playlist health (including
+  `zip#member` content paths and missing core references).
 - **Idempotent profiles** applied by a script that writes only differing keys:
   - `balance` (default): 1-frame single-instance run-ahead for light cores,
     off globally and for heavy cores.
@@ -26,9 +27,12 @@ Or copy this folder into your agent's skills directory.
 - **Targeted fixes**: FinalBurn Neo recompiler enabled, `video_fullscreen_x/y`
   reset to native to fix blurry menus under D3D11, touch overlays disabled on
   desktop, DirectInput controller detection, and FBNeo per-port device remaps.
-- **Validation loop**: log lines, desktop screenshot, and an isolated smoke
-  test that redirects saves/states/playlists and verifies real data is
-  unchanged.
+- **Core/BIOS triage**: missing boot ROM diagnostics, slow-boot waits (blueMSX
+  disks, 32X), per-game `.opt` machine overrides, and quarantine/fallback for
+  cores that crash on every launch.
+- **Validation loop**: log lines, desktop screenshot, playlist validation, and
+  an isolated smoke test that redirects saves/states/playlists, snapshots
+  `config\`, waits for slow boots, and verifies real data is unchanged.
 
 ## Scripts
 
