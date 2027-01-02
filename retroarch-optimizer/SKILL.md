@@ -4,17 +4,16 @@ description: >
   Diagnoses and optimizes RetroArch on Windows: video/audio drivers, frame
   pacing, run-ahead, sharpness, core options, input/remaps, overlays, and
   BIOS/core compatibility. Uses a backup-first workflow, per-profile tuning,
-  targeted core fixes, and log/screenshot/smoke-test validation. Activate for
-  performance or image quality, blurry menus, lag, stutter, controller/button
-  issues, desktop touch overlays, missing BIOS, blank/slow boots, broken
-  cores/playlists, or stale cores; também ao otimizar RetroArch e emulação lenta.
+  and log/screenshot/smoke-test validation. Activate for lag, stutter, blurry
+  menus, controller/button issues, desktop touch overlays, missing BIOS,
+  blank/slow boots, or broken/stale cores.
 license: Apache-2.0
 metadata:
   category: media
-  tags: "retroarch, emulation, performance, configuration, input, bios, validation"
+  tags: "emulation, windows, performance, latency, controllers, libretro"
   author: Carlos Mello Jr (cmellojr@gmail.com)
   version: "1.1.0"
-  canonical: https://github.com/cmellojr/skills/tree/main/retroarch-optimizer/
+  catalog: https://github.com/cmellojr/skills/tree/main/retroarch-optimizer/
 compatibility: Windows 10/11 with PowerShell 5.1+; RetroArch portable or installed (libretro)
 ---
 
@@ -120,27 +119,14 @@ Read only the file needed for the task:
 
 ## Gotchas
 
-- Forced kill skips config save; a graceful close (WM_CLOSE) writes the cfg.
-  RetroArch also rewrites the cfg and remap files on exit (appending
-  `input_turbo_*` defaults to `.rmp`), so re-verify edited keys after the first
-  run.
-- `input_libretro_device_p*` is honored only in remap files
-  (`config\remaps\<Core>\<Core>.rmp`), never in `retroarch.cfg` or
-  `config\<Core>\<Core>.cfg`; see `references/input-controllers.md`.
-- A smoke test with redirected save paths can still append to real `playlists\`
-  (history and `logs\<Core>\<rom>.lrtl`), rewrite `config\remaps\`, and write
-  core option files under `config\<Core>\*.opt`; redirect `playlist_directory`
-  and snapshot `config\` too.
+- RetroArch rewrites `retroarch.cfg` and `.rmp` files on exit (appending
+  `input_turbo_*` defaults), so re-verify edited keys after the first run.
 - BIOS-dependent cores can sit on a blank, white, or blue screen without
   exiting; check the verbose log for `Could not open boot ROM` or missing files
-  before blaming performance. blueMSX disks take ~30-45 s (accurate FDC timing).
+  before blaming performance.
 - A core that crashes every launch (for example `0xC0000005`) is not fixed by
   re-downloading the same build; remove its playlist entries, quarantine the
   core and config, and switch compatible sets to a working fallback.
-- `video_fullscreen_x`/`y` small values (e.g. 640x400) render the menu at that
-  size and upscale it, blurring text under D3D11. `0` means desktop native.
-- `input_overlay_enable_autopreferred = "true"` auto-loads touch overlays on
-  desktop; harmless files stay in `overlays\` once disabled.
 - `audio_wasapi_exclusive_mode` has no effect while `audio_driver = "xaudio"`.
 - `run_ahead_secondary_instance = "true"` doubles core CPU and RAM; avoid on
   2-core/4-thread 15 W CPUs.
